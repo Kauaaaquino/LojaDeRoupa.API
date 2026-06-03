@@ -13,7 +13,7 @@ const ProdutoSchema = new mongoose.Schema({
 
   categoria: {
     type: String,
-    enum: ["prada", "klk", "louisVuitton", "gucci", ""],
+    enum: ["prada", "klk", "louis Vuitton", "gucci", "plano"],
     default: ""
   },
 
@@ -22,7 +22,7 @@ const ProdutoSchema = new mongoose.Schema({
     default: ""
   },
 
-  imagem:{
+  imagem: {
     type: String,
     default: ""
   },
@@ -37,10 +37,11 @@ const ProdutoSchema = new mongoose.Schema({
     default: Date.now
   },
 
-  exclusivo: {
+  vipOnly: {
     type: Boolean,
     default: false
   }
+  
 })
 
 export const Produto = mongoose.model("Produto", ProdutoSchema)

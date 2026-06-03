@@ -1,6 +1,8 @@
 import express from "express"
 import Compra from "../models/Compra"
 import { authMiddleware } from "../middleware/auth.middleware"
+import { Router } from "express"
+
 
 const router = express.Router()
 

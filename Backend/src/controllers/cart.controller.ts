@@ -1,93 +1,173 @@
-import { Request, Response } from 'express';
-import Cart from '../models/Cart';
+import { Request, Response } from 'express'
+import mongoose from 'mongoose'
+
+import Cart from '../models/Cart'
+import Produto from '../models/Produto'
 
 // pegar carrinho
 export const getCart = async (req: Request, res: Response) => {
   try {
-    const { userId } = req.params;
+    const { userId } = req.params
 
-    let cart = await Cart.findOne({ user: userId });
+    let cart = await Cart.findOne({ user: userId })
+      .populate('products.product')
+
+    console.log(cart)
 
     if (!cart) {
-      cart = await Cart.create({ user: userId, products: [] });
+      cart = await Cart.create({
+        userId: userId,
+        products: []
+      })
+
+      cart = await cart.populate('products.product')
     }
 
-    res.json(cart);
+    res.json(cart)
+
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao buscar carrinho' });
+    res.status(500).json({
+      error: 'Erro ao buscar carrinho'
+    })
   }
-};
+}
 
 // adicionar produto
 export const addProduct = async (req: Request, res: Response) => {
   try {
-    const { userId } = req.params;
-    const { productId, nome, preco, quantidade, image } = req.body;
+    const { userId } = req.params
+    const { productId, quantidade } = req.body
 
-    let cart = await Cart.findOne({ user: userId });
+    // valida ObjectId
+    if (!mongoose.Types.ObjectId.isValid(productId)) {
+      return res.status(400).json({
+        error: 'ID do produto inválido'
+      })
+    }
 
+    // verifica se produto existe
+    const produtoExiste = await Produto.findById(productId)
+
+    if (!produtoExiste) {
+      return res.status(404).json({
+        error: 'Produto não encontrado'
+      })
+    }
+
+    let cart = await Cart.findOne({ user: userId })
+
+    // cria carrinho se não existir
     if (!cart) {
-      cart = await Cart.create({ user: userId, products: [] });
+      cart = await Cart.create({
+        userId: userId,
+        products: []
+      })
     }
 
-    console.log("ID recebido:", productId);
-    console.log("Carrinho:", cart.products);
-    const index = cart.products.findIndex(p => p.productId === productId);
+    // procura produto no carrinho
+    const index = cart.products.findIndex(
+      p => p.productId.toString() === productId
+    )
 
+    // se já existe, soma quantidade
     if (index > -1) {
-      cart.products[index].quantidade += quantidade;
+      cart.products[index].quantidade += quantidade
     } else {
-      cart.products.push({ productId, nome, preco, quantidade, image });
+      // adiciona novo produto
+      cart.products.push({
+        productId: new mongoose.Types.ObjectId(productId),
+        quantidade
+      })
     }
 
-    await cart.save();
-    res.json(cart);
+    await cart.save()
+
+    // popula produtos
+    await cart.populate('products.product')
+
+    res.json(cart)
+
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao adicionar produto' });
+    console.log(error)
+
+    res.status(500).json({
+      error: 'Erro ao adicionar produto'
+    })
   }
-};
+}
 
 // remover produto
 export const removeProduct = async (req: Request, res: Response) => {
   try {
-    const { userId, productId } = req.params;
+    const { userId, productId } = req.params
 
-    let cart = await Cart.findOne({ user: userId });
+    const cart = await Cart.findOne({ user: userId })
 
     if (!cart) {
-      return res.status(404).json({ error: 'Carrinho não encontrado' });
+      return res.status(404).json({
+        error: 'Carrinho não encontrado'
+      })
     }
 
-    cart.products = cart.products.filter(p => p.productId !== productId);
+    cart.products = cart.products.filter(
+      p => p.productId.toString() !== productId
+    )
 
-    await cart.save();
-    res.json(cart);
+    await cart.save()
+
+    await cart.populate('products.product')
+
+    res.json(cart)
+
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao remover produto' });
+    res.status(500).json({
+      error: 'Erro ao remover produto'
+    })
   }
-};
+}
 
 // atualizar quantidade
 export const updateQuantity = async (req: Request, res: Response) => {
   try {
-    const { userId, productId } = req.params;
-    const { quantidade } = req.body;
+    const { userId, productId } = req.params
+    const { quantidade } = req.body
 
-    let cart = await Cart.findOne({ user: userId });
+    const cart = await Cart.findOne({ user: userId })
 
     if (!cart) {
-      return res.status(404).json({ error: 'Carrinho não encontrado' });
+      return res.status(404).json({
+        error: 'Carrinho não encontrado'
+      })
     }
 
-    const product = cart.products.find(p => p.productId === productId);
+    const product = cart.products.find(
+      p => p.productId.toString() === productId
+    )
 
-    if (product) {
-      product.quantidade = quantidade;
+    if (!product) {
+      return res.status(404).json({
+        error: 'Produto não encontrado no carrinho'
+      })
     }
 
-    await cart.save();
-    res.json(cart);
+    // remove se quantidade <= 0
+    if (quantidade <= 0) {
+      cart.products = cart.products.filter(
+        p => p.productId.toString() !== productId
+      )
+    } else {
+      product.quantidade = quantidade
+    }
+
+    await cart.save()
+
+    await cart.populate('products.product')
+
+    res.json(cart)
+
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao atualizar quantidade' });
+    res.status(500).json({
+      error: 'Erro ao atualizar quantidade'
+    })
   }
-};
+}

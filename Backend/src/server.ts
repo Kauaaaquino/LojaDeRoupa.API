@@ -8,6 +8,7 @@ import authRoutes from "./routes/auth.routes"
 import pedidoRoutes from "./routes/pedido.routes"
 import axios from "axios"
 import comprasRoutes from "./routes/compras"
+import usuariosRoutes from "./routes/usuarios"
 dotenv.config()
 
 const app = express()
@@ -24,6 +25,7 @@ app.use("/pedidos", pedidoRoutes)
 const adminRoutes = require('./routes/admin')
 app.use('/api', adminRoutes)
 app.use("/api/compras", comprasRoutes)
+app.use("/api", usuariosRoutes)
 
 app.post("/pix", async (req, res) => {
   try {
@@ -55,10 +57,6 @@ app.post("/pix", async (req, res) => {
     console.log("ERRO COMPLETO:", error)
     res.status(500).json({ error: "Erro ao gerar Pix" })
   }
-})
-
-app.listen(3000, () => {
-  console.log("Servidor rodando na porta 3000")
 })
 
 // Conexão com MongoDB
