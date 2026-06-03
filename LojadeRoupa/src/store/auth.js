@@ -5,7 +5,7 @@ import { reactive } from "vue"
 export const authStore = reactive({
   user: null,
 
-  // Carrega o user do localStorage (chamado na inicialização)
+  // Carrega o user do localStorage (chamados na inicialização)
   init() {
     try {
       const raw = localStorage.getItem("user")
