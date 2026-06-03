@@ -255,8 +255,12 @@ export default {
         this.isLoading = false
         this.shakeError = true
         setTimeout(() => this.shakeError = false, 500)
-        
-        const msg = error.response?.data?.message || "Email ou senha inválidos"
+
+        // 🔥 MOSTRA O ERRO REAL DO BACKEND NO CONSOLE
+        console.log("ERRO BACKEND:", error.response?.data)
+
+        // 🔥 MOSTRA MENSAGEM CORRETA
+        const msg = error.response?.data?.error || "Erro no login"
         this.showToast(msg, "error")
       }
     }
@@ -271,7 +275,6 @@ export default {
   }
 }
 </script>
-
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap');
 

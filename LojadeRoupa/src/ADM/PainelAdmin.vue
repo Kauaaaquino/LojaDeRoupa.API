@@ -126,7 +126,7 @@
                 <option value="">Selecione uma grife...</option>
                 <option value="prada">Prada</option>
                 <option value="klk">KLK</option>
-                <option value="louisVuitton">Louis Vuitton</option>
+                <option value="louis Vuitton">Louis Vuitton</option>
                 <option value="gucci">Gucci</option>
               </select>
             </div>
@@ -382,7 +382,7 @@ export default {
       carregandoProdutos: false,
       editandoProduto: false,
       produtoEditandoId: null,
-      formProduto: { nome: '', preco: '', categoria: '', imagem: '', descricao: '' },
+      formProduto: { nome: '', preco: '', categoria: '',marca: '', imagem: '', descricao: '' },
       usuarios: [],
       buscaUsuario: '',
       carregandoUsuarios: false,

@@ -24,7 +24,7 @@
       </nav>
 
       <section class="produtos">
-        <div v-for="produto in produtosFiltrados" :key="produto.id" class="produto-card">
+        <div v-for="produto in produtosFiltrados" :key="produto._id" class="produto-card">
           <div class="image-wrapper" @click="abrirModal(produto)">
             <img :src="produto.imagens ? produto.imagens[0] : produto.imagem" :alt="produto.nome" loading="lazy">
 
@@ -145,6 +145,7 @@
               </div>
             </div>
 
+            <!-- REMOVER MODAL DE DETALHES APÓS DESENVOLVER O COMPONENTE MODAL DE DETALHES, CHAMAR O COMPONENTE PASSADO O ID DO PRODUTO -->
             <div class="modal-details">
               <header class="details-header">
                 <div class="premium-tag">
@@ -153,7 +154,7 @@
                 <h2>{{ produtoSelecionado?.nome }}</h2>
                 <div class="meta-info">
                   <span class="modal-category">{{ produtoSelecionado?.categoria }}</span>
-                  <span class="sku">REF: KLK-{{ produtoSelecionado?.id }}</span>
+                  <span class="sku">REF: KLK-{{ produtoSelecionado?._id }}</span>
                 </div>
               </header>
 
@@ -246,7 +247,7 @@ export default {
       let lista = this.produtos;
 
       if (this.marcaSelecionada !== "Todas") {
-        lista = lista.filter(p => p.marca === this.marcaSelecionada);
+        lista = lista.filter(p => p.categoria?.toLowerCase() === this.marcaSelecionada.toLowerCase());
       }
 
       return lista;
@@ -297,81 +298,69 @@ export default {
       this.mostrarModal = false;
       document.body.style.overflow = 'auto';
     },
+    
     async comprar() {
-  // 🔹 garante que existe produto
-  const produto = this.produtoSelecionado;
-  if (!produto) return;
 
-  const userRaw = localStorage.getItem("user");
+      const produto = this.produtoSelecionado
 
-  if (!userRaw) {
-    this.mostrarToast("Identifique-se...", "vip");
-    return;
-  }
+      if (!produto) return
 
-  // 🔹 garante que user não é null
-  let user;
-  try {
-    user = JSON.parse(userRaw);
-  } catch {
-    this.mostrarToast("Erro ao identificar usuário", "erro");
-    return;
-  }
+      const userRaw = localStorage.getItem("user")
 
-  if (!user) {
-    this.mostrarToast("Identifique-se para continuar", "vip");
-    return;
-  }
+      if (!userRaw) {
+        this.mostrarToast("Identifique-se...", "vip")
+        return
+      }
 
-  // 🔹 valida tamanho (se existir)
-  if (produto.tamanhos && !this.tamanhoSelecionado) {
-    this.mostrarToast("Selecione um tamanho", "erro");
-    return;
-  }
+      let user
 
-  try {
-    const userId = user._id || user.id;
+      try {
+        user = JSON.parse(userRaw)
+      } catch {
+        this.mostrarToast("Erro ao identificar usuário", "erro")
+        return
+      }
 
-    // 🔹 1. buscar carrinho atual
-    const { data } = await axios.get(`http://localhost:3000/cart/${userId}`);
-    let produtos = data?.products || [];
+      if (!user) {
+        this.mostrarToast("Identifique-se para continuar", "vip")
+        return
+      }
 
-    // 🔹 2. verificar se já existe
-    const index = produtos.findIndex((p: any) =>
-      p.productId === produto.id &&
-      p.tamanho === this.tamanhoSelecionado
-    );
+      // valida tamanho
+      if (produto.tamanhos && !this.tamanhoSelecionado) {
+        this.mostrarToast("Selecione um tamanho", "erro")
+        return
+      }
 
-    if (index !== -1) {
-      // 🔹 3. aumenta quantidade
-      produtos[index].quantidade += 1;
-    } else {
-      // 🔹 4. adiciona novo item
-      produtos.push({
-         cartId: Date.now() + Math.random(),
-        productId: produto.id,
-        nome: produto.nome,
-        preco: produto.preco,
-        quantidade: 1,
-        tamanho: this.tamanhoSelecionado,
-        image: produto.imagens
-          ? produto.imagens[0]
-          : produto.imagem
-      });
-    }
+      try {
 
-    // 🔹 5. salva carrinho atualizado
-    await axios.put(`http://localhost:3000/cart/${userId}`, {
-      products: produtos
-    });
+        const userId = user._id || user.id
 
-    this.mostrarToast("Item adicionado com sucesso", "sucesso");
+        // adiciona diretamente
+        await axios.post("http://localhost:3000/cart", {
+          user: userId,
+          productId: produto._id,
+          nome: produto.nome,
+          preco: produto.preco,
+          image: produto.imagens ? produto.imagens[0] : produto.imagem,
+          quantidade: 1
+        })
 
-  } catch (error) {
-    console.error(error);
-    this.mostrarToast("Erro ao adicionar item", "erro");
-  }
-},
+        this.mostrarToast(
+          "Item adicionado com sucesso",
+          "sucesso"
+        )
+
+      } catch (error) {
+
+        console.error(error)
+
+        this.mostrarToast(
+          "Erro ao adicionar item",
+          "erro"
+        )
+      }
+    },
     async comprarAgora() {
       await this.comprar()
       this.router.push("/checkout")
@@ -384,7 +373,7 @@ export default {
       if (this.produtoSelecionado && this.produtoSelecionado.imagens)
         this.imagemAtual = (this.imagemAtual - 1 + this.produtoSelecionado.imagens.length) % this.produtoSelecionado.imagens.length;
     },
-    zoomImage(e:any) {
+    zoomImage(e: any) {
       const img = e.currentTarget.querySelector("img")
       const rect = e.currentTarget.getBoundingClientRect()
       const x = ((e.clientX - rect.left) / rect.width) * 100
@@ -392,7 +381,7 @@ export default {
       img.style.transformOrigin = `${x}% ${y}%`
       img.style.transform = "scale(1.4)"
     },
-    resetZoom(e:any) {
+    resetZoom(e: any) {
       const img = e.currentTarget.querySelector("img")
       img.style.transform = "scale(1)"
     },
@@ -402,7 +391,7 @@ export default {
       this.mostrarToast("Associação VIP Ativada ✨", "vip");
       setTimeout(() => this.fecharModal(), 1200);
     },
-    mostrarToast(mensagem:string, tipo: string) {
+    mostrarToast(mensagem: string, tipo: string) {
       this.toast = { visivel: true, mensagem, tipo };
       setTimeout(() => this.toast.visivel = false, 3500);
     }
@@ -418,30 +407,29 @@ export default {
 </script>
 
 <style scoped>
-
 /* =========================================
    BASE
 ========================================= */
 
-*{
+* {
   box-sizing: border-box;
 }
 
-html{
+html {
   scroll-behavior: smooth;
 }
 
-.colecao{
+.colecao {
   font-family: 'Inter', sans-serif;
   background:
-    radial-gradient(circle at top, rgba(194,155,107,.12), transparent 30%),
+    radial-gradient(circle at top, rgba(194, 155, 107, .12), transparent 30%),
     #050505;
   color: #f5f5f5;
   min-height: 100vh;
   overflow: hidden;
 }
 
-.container{
+.container {
   width: 100%;
   max-width: 1500px;
   margin: auto;
@@ -452,7 +440,7 @@ html{
    HERO
 ========================================= */
 
-.hero{
+.hero {
   position: relative;
   height: 100vh;
   overflow: hidden;
@@ -460,42 +448,40 @@ html{
   align-items: center;
   justify-content: center;
   background:
-  linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.75)),
-  url('/img/bannerColecao.png')
-  center center/cover no-repeat;
+    linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, .75)),
+    url('/img/bannerColecao.png') center center/cover no-repeat;
 }
 
-.hero::before{
+.hero::before {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(
-      120deg,
+    linear-gradient(120deg,
       transparent 0%,
-      rgba(255,255,255,.05) 45%,
-      transparent 100%
-    );
+      rgba(255, 255, 255, .05) 45%,
+      transparent 100%);
   animation: shine 8s linear infinite;
 }
 
-@keyframes shine{
-  0%{
+@keyframes shine {
+  0% {
     transform: translateX(-100%);
   }
-  100%{
+
+  100% {
     transform: translateX(100%);
   }
 }
 
-.hero-overlay{
+.hero-overlay {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at top, rgba(194,155,107,.2), transparent 40%);
+    radial-gradient(circle at top, rgba(194, 155, 107, .2), transparent 40%);
 }
 
-.hero-content{
+.hero-content {
   position: relative;
   z-index: 2;
   text-align: center;
@@ -503,22 +489,23 @@ html{
   animation: heroReveal 1.3s ease;
 }
 
-@keyframes heroReveal{
-  from{
+@keyframes heroReveal {
+  from {
     opacity: 0;
     transform: translateY(40px);
   }
-  to{
+
+  to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-.subtitle{
+.subtitle {
   display: inline-block;
   padding: 8px 18px;
-  border: 1px solid rgba(194,155,107,.35);
-  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(194, 155, 107, .35);
+  background: rgba(255, 255, 255, .03);
   backdrop-filter: blur(10px);
   letter-spacing: .35em;
   text-transform: uppercase;
@@ -528,22 +515,22 @@ html{
   margin-bottom: 25px;
 }
 
-.hero-content h1{
+.hero-content h1 {
   font-family: 'Playfair Display', serif;
   font-size: clamp(55px, 9vw, 120px);
   line-height: .95;
   margin: 0;
   font-weight: 700;
   color: white;
-  text-shadow: 0 10px 40px rgba(0,0,0,.45);
+  text-shadow: 0 10px 40px rgba(0, 0, 0, .45);
 }
 
-.hero-content p{
+.hero-content p {
   margin: 30px auto 0;
   max-width: 680px;
   font-size: 17px;
   line-height: 1.9;
-  color: rgba(255,255,255,.78);
+  color: rgba(255, 255, 255, .78);
   font-weight: 300;
 }
 
@@ -551,22 +538,22 @@ html{
    SCROLL
 ========================================= */
 
-.scroll-indicator{
+.scroll-indicator {
   position: absolute;
   bottom: 35px;
   left: 50%;
   transform: translateX(-50%);
 }
 
-.mouse{
+.mouse {
   width: 24px;
   height: 40px;
-  border: 1px solid rgba(255,255,255,.3);
+  border: 1px solid rgba(255, 255, 255, .3);
   border-radius: 30px;
   position: relative;
 }
 
-.wheel{
+.wheel {
   width: 3px;
   height: 7px;
   border-radius: 10px;
@@ -578,12 +565,13 @@ html{
   animation: wheel 1.7s infinite;
 }
 
-@keyframes wheel{
-  0%{
+@keyframes wheel {
+  0% {
     opacity: 1;
     top: 8px;
   }
-  100%{
+
+  100% {
     opacity: 0;
     top: 22px;
   }
@@ -593,29 +581,29 @@ html{
    FILTROS
 ========================================= */
 
-.filtros-container{
+.filtros-container {
   position: sticky;
   top: 0;
   z-index: 100;
   padding: 20px 0;
   margin-bottom: 60px;
   backdrop-filter: blur(20px);
-  background: rgba(5,5,5,.75);
-  border-bottom: 1px solid rgba(255,255,255,.05);
+  background: rgba(5, 5, 5, .75);
+  border-bottom: 1px solid rgba(255, 255, 255, .05);
 }
 
-.filtros{
+.filtros {
   display: flex;
   justify-content: center;
   gap: 18px;
   flex-wrap: wrap;
 }
 
-.filter-btn{
+.filter-btn {
   position: relative;
-  border: 1px solid rgba(255,255,255,.08);
-  background: rgba(255,255,255,.02);
-  color: rgba(255,255,255,.55);
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .02);
+  color: rgba(255, 255, 255, .55);
   padding: 14px 24px;
   font-size: 10px;
   font-weight: 700;
@@ -626,48 +614,46 @@ html{
   overflow: hidden;
 }
 
-.filter-btn::before{
+.filter-btn::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    120deg,
-    transparent,
-    rgba(194,155,107,.25),
-    transparent
-  );
+  background: linear-gradient(120deg,
+      transparent,
+      rgba(194, 155, 107, .25),
+      transparent);
   transform: translateX(-120%);
   transition: .6s;
 }
 
-.filter-btn:hover::before{
+.filter-btn:hover::before {
   transform: translateX(120%);
 }
 
 .filter-btn:hover,
-.filter-btn.active{
+.filter-btn.active {
   color: white;
-  border-color: rgba(194,155,107,.5);
-  background: rgba(194,155,107,.08);
-  box-shadow: 0 0 30px rgba(194,155,107,.08);
+  border-color: rgba(194, 155, 107, .5);
+  background: rgba(194, 155, 107, .08);
+  box-shadow: 0 0 30px rgba(194, 155, 107, .08);
 }
 
 /* =========================================
    GRID
 ========================================= */
 
-.produtos{
+.produtos {
   display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(320px,1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 40px;
 }
 
-.produto-card{
+.produto-card {
   position: relative;
   transition: .5s ease;
 }
 
-.produto-card:hover{
+.produto-card:hover {
   transform: translateY(-10px);
 }
 
@@ -675,34 +661,32 @@ html{
    CARD IMAGE
 ========================================= */
 
-.image-wrapper{
+.image-wrapper {
   position: relative;
   overflow: hidden;
   aspect-ratio: 4/5;
-  background: linear-gradient(to bottom,#101010,#0b0b0b);
-  border: 1px solid rgba(255,255,255,.05);
+  background: linear-gradient(to bottom, #101010, #0b0b0b);
+  border: 1px solid rgba(255, 255, 255, .05);
 }
 
-.image-wrapper::after{
+.image-wrapper::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(
-      to top,
-      rgba(0,0,0,.65),
-      transparent 50%
-    );
+    linear-gradient(to top,
+      rgba(0, 0, 0, .65),
+      transparent 50%);
 }
 
-.image-wrapper img{
+.image-wrapper img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: 1s cubic-bezier(.19,1,.22,1);
+  transition: 1s cubic-bezier(.19, 1, .22, 1);
 }
 
-.produto-card:hover .image-wrapper img{
+.produto-card:hover .image-wrapper img {
   transform: scale(1.08);
 }
 
@@ -710,7 +694,7 @@ html{
    BADGES
 ========================================= */
 
-.badge-status{
+.badge-status {
   position: absolute;
   top: 18px;
   left: 18px;
@@ -718,7 +702,7 @@ html{
 }
 
 .locked-badge,
-.vip-badge{
+.vip-badge {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -730,14 +714,14 @@ html{
   backdrop-filter: blur(15px);
 }
 
-.locked-badge{
-  background: rgba(0,0,0,.55);
-  border: 1px solid rgba(255,255,255,.08);
+.locked-badge {
+  background: rgba(0, 0, 0, .55);
+  border: 1px solid rgba(255, 255, 255, .08);
   color: white;
 }
 
-.vip-badge{
-  background: linear-gradient(135deg,#d6b17c,#8d6330);
+.vip-badge {
+  background: linear-gradient(135deg, #d6b17c, #8d6330);
   color: white;
 }
 
@@ -745,10 +729,10 @@ html{
    OVERLAY
 ========================================= */
 
-.quick-view-overlay{
+.quick-view-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0,0,0,.25);
+  background: rgba(0, 0, 0, .25);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -756,9 +740,9 @@ html{
   transition: .4s ease;
 }
 
-.quick-view-overlay span{
-  background: rgba(255,255,255,.08);
-  border: 1px solid rgba(255,255,255,.12);
+.quick-view-overlay span {
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .12);
   color: white;
   padding: 14px 26px;
   backdrop-filter: blur(12px);
@@ -770,11 +754,11 @@ html{
   transition: .4s ease;
 }
 
-.produto-card:hover .quick-view-overlay{
+.produto-card:hover .quick-view-overlay {
   opacity: 1;
 }
 
-.produto-card:hover .quick-view-overlay span{
+.produto-card:hover .quick-view-overlay span {
   transform: translateY(0);
 }
 
@@ -782,11 +766,11 @@ html{
    INFO
 ========================================= */
 
-.info{
+.info {
   padding-top: 24px;
 }
 
-.categoria{
+.categoria {
   color: #d6b17c;
   font-size: 10px;
   letter-spacing: .2em;
@@ -796,7 +780,7 @@ html{
   margin-bottom: 12px;
 }
 
-.info-header{
+.info-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -804,7 +788,7 @@ html{
   margin-bottom: 20px;
 }
 
-.info h3{
+.info h3 {
   font-family: 'Playfair Display', serif;
   font-size: 24px;
   line-height: 1.2;
@@ -812,7 +796,7 @@ html{
   margin: 0;
 }
 
-.preco{
+.preco {
   font-size: 18px;
   font-weight: 700;
   color: #d6b17c;
@@ -823,10 +807,10 @@ html{
    BUTTON
 ========================================= */
 
-.btn-card-action{
+.btn-card-action {
   width: 100%;
   height: 54px;
-  border: 1px solid rgba(194,155,107,.25);
+  border: 1px solid rgba(194, 155, 107, .25);
   background: transparent;
   color: white;
   text-transform: uppercase;
@@ -837,11 +821,11 @@ html{
   transition: .35s ease;
 }
 
-.btn-card-action:hover{
-  background: linear-gradient(135deg,#d6b17c,#8d6330);
+.btn-card-action:hover {
+  background: linear-gradient(135deg, #d6b17c, #8d6330);
   border-color: transparent;
   transform: translateY(-2px);
-  box-shadow: 0 15px 40px rgba(194,155,107,.18);
+  box-shadow: 0 15px 40px rgba(194, 155, 107, .18);
 }
 
 /* =========================================
@@ -866,12 +850,10 @@ html{
 ========================================= */
 
 .modal-content {
-  background: linear-gradient(
-    145deg,
-    #111111,
-    #181818,
-    #0d0d0d
-  );
+  background: linear-gradient(145deg,
+      #111111,
+      #181818,
+      #0d0d0d);
 
   width: 1280px;
   max-width: 96%;
@@ -884,8 +866,8 @@ html{
   border: 1px solid rgba(194, 155, 107, 0.12);
 
   box-shadow:
-    0 50px 100px rgba(0,0,0,0.65),
-    0 0 0 1px rgba(255,255,255,0.02);
+    0 50px 100px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.02);
 
   overflow: hidden;
 
@@ -926,7 +908,7 @@ html{
 
 .modal-gallery {
   background:
-    radial-gradient(circle at top left, rgba(194,155,107,.08), transparent 40%),
+    radial-gradient(circle at top left, rgba(194, 155, 107, .08), transparent 40%),
     #0f0f0f;
 
   padding: 35px;
@@ -935,7 +917,7 @@ html{
   flex-direction: column;
   align-items: center;
 
-  border-right: 1px solid rgba(255,255,255,.05);
+  border-right: 1px solid rgba(255, 255, 255, .05);
 }
 
 .main-image-container {
@@ -950,11 +932,9 @@ html{
   overflow: hidden;
 
   background:
-    linear-gradient(
-      145deg,
+    linear-gradient(145deg,
       #191919,
-      #101010
-    );
+      #101010);
 }
 
 .main-image-container img {
@@ -967,7 +947,7 @@ html{
     filter .4s ease;
 
   filter:
-    drop-shadow(0 20px 35px rgba(0,0,0,.55));
+    drop-shadow(0 20px 35px rgba(0, 0, 0, .55));
 }
 
 /* =========================================
@@ -979,7 +959,7 @@ html{
   top: 50%;
   transform: translateY(-50%);
 
-  background: rgba(0,0,0,.45);
+  background: rgba(0, 0, 0, .45);
 
   border: none;
 
@@ -1034,7 +1014,7 @@ html{
 
   border-radius: 50%;
 
-  background: rgba(255,255,255,.2);
+  background: rgba(255, 255, 255, .2);
 
   transition: .3s ease;
 }
@@ -1091,11 +1071,9 @@ html{
   overflow-y: auto;
 
   background:
-    linear-gradient(
-      180deg,
+    linear-gradient(180deg,
       #151515,
-      #0d0d0d
-    );
+      #0d0d0d);
 
   color: white;
 
@@ -1162,13 +1140,13 @@ html{
 
   font-size: 11px;
 
-  color: rgba(255,255,255,.45);
+  color: rgba(255, 255, 255, .45);
 
   margin-bottom: 25px;
 }
 
 .description-box {
-  color: rgba(255,255,255,.72);
+  color: rgba(255, 255, 255, .72);
 
   line-height: 1.8;
   font-size: 14px;
@@ -1220,9 +1198,9 @@ html{
 
   border-radius: 14px;
 
-  border: 1px solid rgba(255,255,255,.08);
+  border: 1px solid rgba(255, 255, 255, .08);
 
-  background: rgba(255,255,255,.03);
+  background: rgba(255, 255, 255, .03);
 
   color: white;
 
@@ -1245,7 +1223,7 @@ html{
   border-color: #c29b6b;
 
   box-shadow:
-    0 10px 25px rgba(194,155,107,.25);
+    0 10px 25px rgba(194, 155, 107, .25);
 }
 
 /* =========================================
@@ -1255,7 +1233,7 @@ html{
 .purchase-footer {
   margin-top: 20px;
 
-  border-top: 1px solid rgba(255,255,255,.06);
+  border-top: 1px solid rgba(255, 255, 255, .06);
 
   padding-top: 30px;
 
@@ -1266,7 +1244,7 @@ html{
 }
 
 .price-block .label {
-  color: rgba(255,255,255,.5);
+  color: rgba(255, 255, 255, .5);
   font-size: 11px;
 }
 
@@ -1326,75 +1304,73 @@ html{
 .btn-buy-now,
 .btn-vip-unlock {
   background:
-    linear-gradient(
-      135deg,
+    linear-gradient(135deg,
       #c29b6b,
-      #e3c08e
-    );
+      #e3c08e);
 
   color: #000;
 
   box-shadow:
-    0 15px 35px rgba(194,155,107,.25);
+    0 15px 35px rgba(194, 155, 107, .25);
 }
 
 .btn-buy-now:hover,
 .btn-vip-unlock:hover {
   transform: translateY(-3px);
   box-shadow:
-    0 20px 45px rgba(194,155,107,.35);
+    0 20px 45px rgba(194, 155, 107, .35);
 }
 
 /* =========================================
    GUIA DE MEDIDAS
 ========================================= */
 
-.guia-modal{
+.guia-modal {
   width: 650px;
   max-width: 95%;
   background: #0f0f0f;
   color: white;
   padding: 45px;
-  border: 1px solid rgba(255,255,255,.06);
-  box-shadow: 0 40px 120px rgba(0,0,0,.5);
+  border: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, .5);
 
   position: relative;
 }
 
-.guia-modal h2{
+.guia-modal h2 {
   font-family: 'Playfair Display', serif;
   font-size: 34px;
 }
 
-.guia-sub{
-  color: rgba(255,255,255,.55);
+.guia-sub {
+  color: rgba(255, 255, 255, .55);
   margin-bottom: 30px;
 }
 
-.guia-tabela{
+.guia-tabela {
   width: 100%;
   border-collapse: collapse;
 }
 
 .guia-tabela th,
-.guia-tabela td{
+.guia-tabela td {
   padding: 15px;
-  border-bottom: 1px solid rgba(255,255,255,.06);
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
 }
 
-.guia-tabela th{
+.guia-tabela th {
   color: #d6b17c;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: .15em;
 }
 
-.guia-dica{
+.guia-dica {
   margin-top: 25px;
   padding: 16px;
-  background: rgba(255,255,255,.03);
-  border: 1px solid rgba(255,255,255,.05);
-  color: rgba(255,255,255,.7);
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .7);
   font-size: 13px;
 }
 
@@ -1402,23 +1378,23 @@ html{
    TOAST
 ========================================= */
 
-.toast-notification{
+.toast-notification {
   position: fixed;
   right: 30px;
   bottom: 30px;
   z-index: 99999;
 }
 
-.toast-content{
-  background: rgba(15,15,15,.95);
-  border: 1px solid rgba(255,255,255,.06);
+.toast-content {
+  background: rgba(15, 15, 15, .95);
+  border: 1px solid rgba(255, 255, 255, .06);
   backdrop-filter: blur(20px);
   color: white;
   padding: 16px 24px;
   display: flex;
   align-items: center;
   gap: 12px;
-  box-shadow: 0 25px 50px rgba(0,0,0,.45);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, .45);
 }
 
 /* =========================================
@@ -1426,31 +1402,31 @@ html{
 ========================================= */
 
 .modal-fade-enter-active,
-.modal-fade-leave-active{
+.modal-fade-leave-active {
   transition: .35s ease;
 }
 
 .modal-fade-enter-from,
-.modal-fade-leave-to{
+.modal-fade-leave-to {
   opacity: 0;
 }
 
-.fade-scale-enter-active{
+.fade-scale-enter-active {
   transition: .4s ease;
 }
 
-.fade-scale-enter-from{
+.fade-scale-enter-from {
   opacity: 0;
   transform: scale(.96);
 }
 
 .toast-slide-enter-active,
-.toast-slide-leave-active{
+.toast-slide-leave-active {
   transition: .4s ease;
 }
 
 .toast-slide-enter-from,
-.toast-slide-leave-to{
+.toast-slide-leave-to {
   opacity: 0;
   transform: translateY(30px);
 }
@@ -1481,30 +1457,30 @@ html{
   }
 }
 
-@media (max-width: 768px){
+@media (max-width: 768px) {
 
   .modal-overlay {
     padding: 10px;
   }
 
-  .modal-content{
+  .modal-content {
     grid-template-columns: 1fr;
     max-height: 96vh;
   }
 
-  .modal-gallery{
+  .modal-gallery {
     padding: 20px;
   }
 
-  .modal-details{
+  .modal-details {
     padding: 24px;
   }
 
-  .modal-details h2{
+  .modal-details h2 {
     font-size: 26px;
   }
 
-  .price-value{
+  .price-value {
     font-size: 28px;
   }
 
@@ -1533,30 +1509,31 @@ html{
     font-size: 12px;
   }
 }
+
 /* =========================================
    SIZE
 ========================================= */
 
-.size-grid{
+.size-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin: 20px 0 35px;
 }
 
-.size-option{
+.size-option {
   width: 50px;
   height: 50px;
-  border: 1px solid rgba(255,255,255,.08);
-  background: rgba(255,255,255,.02);
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .02);
   color: white;
   cursor: pointer;
   transition: .3s ease;
 }
 
 .size-option:hover,
-.size-option.active{
-  background: linear-gradient(135deg,#d6b17c,#8d6330);
+.size-option.active {
+  background: linear-gradient(135deg, #d6b17c, #8d6330);
   border-color: transparent;
 }
 
@@ -1566,7 +1543,7 @@ html{
 
 .btn-main-buy,
 .btn-buy-now,
-.btn-vip-unlock{
+.btn-vip-unlock {
   width: 100%;
   height: 58px;
   border: none;
@@ -1578,99 +1555,99 @@ html{
   transition: .35s ease;
 }
 
-.btn-main-buy{
+.btn-main-buy {
   background: white;
   color: black;
   margin-bottom: 12px;
 }
 
-.btn-main-buy:hover{
+.btn-main-buy:hover {
   transform: translateY(-3px);
 }
 
 .btn-buy-now,
-.btn-vip-unlock{
-  background: linear-gradient(135deg,#d6b17c,#8d6330);
+.btn-vip-unlock {
+  background: linear-gradient(135deg, #d6b17c, #8d6330);
   color: white;
 }
 
 .btn-buy-now:hover,
-.btn-vip-unlock:hover{
+.btn-vip-unlock:hover {
   transform: translateY(-3px);
-  box-shadow: 0 20px 40px rgba(194,155,107,.25);
+  box-shadow: 0 20px 40px rgba(194, 155, 107, .25);
 }
 
 /* =========================================
    TOAST
 ========================================= */
 
-.toast-notification{
+.toast-notification {
   position: fixed;
   right: 30px;
   bottom: 30px;
   z-index: 99999;
 }
 
-.toast-content{
-  background: rgba(15,15,15,.95);
-  border: 1px solid rgba(255,255,255,.06);
+.toast-content {
+  background: rgba(15, 15, 15, .95);
+  border: 1px solid rgba(255, 255, 255, .06);
   backdrop-filter: blur(20px);
   color: white;
   padding: 16px 24px;
   display: flex;
   align-items: center;
   gap: 12px;
-  box-shadow: 0 25px 50px rgba(0,0,0,.45);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, .45);
 }
 
 /* =========================================
    GUIA
 ========================================= */
 
-.guia-modal{
+.guia-modal {
   width: 650px;
   max-width: 95%;
   background: #0f0f0f;
   color: white;
   padding: 45px;
-  border: 1px solid rgba(255,255,255,.06);
-  box-shadow: 0 40px 120px rgba(0,0,0,.5);
+  border: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 0 40px 120px rgba(0, 0, 0, .5);
 }
 
-.guia-modal h2{
+.guia-modal h2 {
   font-family: 'Playfair Display', serif;
   font-size: 34px;
 }
 
-.guia-sub{
-  color: rgba(255,255,255,.55);
+.guia-sub {
+  color: rgba(255, 255, 255, .55);
   margin-bottom: 30px;
 }
 
-.guia-tabela{
+.guia-tabela {
   width: 100%;
   border-collapse: collapse;
 }
 
 .guia-tabela th,
-.guia-tabela td{
+.guia-tabela td {
   padding: 15px;
-  border-bottom: 1px solid rgba(255,255,255,.06);
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
 }
 
-.guia-tabela th{
+.guia-tabela th {
   color: #d6b17c;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: .15em;
 }
 
-.guia-dica{
+.guia-dica {
   margin-top: 25px;
   padding: 16px;
-  background: rgba(255,255,255,.03);
-  border: 1px solid rgba(255,255,255,.05);
-  color: rgba(255,255,255,.7);
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .7);
   font-size: 13px;
 }
 
@@ -1679,31 +1656,31 @@ html{
 ========================================= */
 
 .modal-fade-enter-active,
-.modal-fade-leave-active{
+.modal-fade-leave-active {
   transition: .35s ease;
 }
 
 .modal-fade-enter-from,
-.modal-fade-leave-to{
+.modal-fade-leave-to {
   opacity: 0;
 }
 
-.fade-scale-enter-active{
+.fade-scale-enter-active {
   transition: .4s ease;
 }
 
-.fade-scale-enter-from{
+.fade-scale-enter-from {
   opacity: 0;
   transform: scale(.96);
 }
 
 .toast-slide-enter-active,
-.toast-slide-leave-active{
+.toast-slide-leave-active {
   transition: .4s ease;
 }
 
 .toast-slide-enter-from,
-.toast-slide-leave-to{
+.toast-slide-leave-to {
   opacity: 0;
   transform: translateY(30px);
 }
@@ -1712,55 +1689,54 @@ html{
    RESPONSIVO
 ========================================= */
 
-@media(max-width: 1100px){
+@media(max-width: 1100px) {
 
-  .modal-content{
+  .modal-content {
     grid-template-columns: 1fr;
     overflow-y: auto;
   }
 
-  .modal-details{
+  .modal-details {
     padding: 35px;
   }
 
-  .main-image-container{
+  .main-image-container {
     height: 380px;
   }
 }
 
-@media(max-width: 768px){
+@media(max-width: 768px) {
 
-  .container{
+  .container {
     padding: 40px 20px;
   }
 
-  .hero-content h1{
+  .hero-content h1 {
     font-size: 58px;
   }
 
-  .hero-content p{
+  .hero-content p {
     font-size: 14px;
   }
 
-  .produtos{
+  .produtos {
     grid-template-columns: 1fr;
   }
 
-  .modal-gallery{
+  .modal-gallery {
     padding: 25px;
   }
 
-  .modal-details{
+  .modal-details {
     padding: 25px;
   }
 
-  .modal-details h2{
+  .modal-details h2 {
     font-size: 30px;
   }
 
-  .price-value{
+  .price-value {
     font-size: 30px;
   }
 }
-
 </style>

@@ -28,7 +28,7 @@
             </td>
 
             <td class="data">
-              {{ new Date(p.createdAt).toLocaleString() }}
+              {{ p.createdAt ? new Date(p.createdAt).toLocaleString() : '-' }}
             </td>
           </tr>
 
@@ -60,28 +60,36 @@ export default {
 
   methods: {
     token() {
-      return localStorage.getItem('token')
+      return localStorage.getItem('token') || ''
     },
 
-    async carregarPedidos() {
-      this.carregando = true
+async carregarPedidos() {
+  this.carregando = true
 
-      try {
-        const res = await fetch(`${API}/compras/meus`, {
-          headers: {
-            Authorization: `Bearer ${this.token()}`
-          }
-        })
-
-        const data = await res.json()
-        this.pedidos = data
-
-      } catch {
-        alert('Erro ao carregar pedidos')
-      } finally {
-        this.carregando = false
+  try {
+    const res = await fetch(`${API}/compras`, {
+      headers: {
+        Authorization: `Bearer ${this.token()}`
       }
+    })
+
+    if (!res.ok) {
+      throw new Error('Erro na API')
     }
+
+    const data = await res.json()
+
+    console.log("Pedidos recebidos:", data)
+
+    this.pedidos = Array.isArray(data) ? data : []
+
+  } catch (err) {
+    console.error(err)
+    alert('Erro ao carregar pedidos')
+  } finally {
+    this.carregando = false
+  }
+}
   }
 }
 </script>

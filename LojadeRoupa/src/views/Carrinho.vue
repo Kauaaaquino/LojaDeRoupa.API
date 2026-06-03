@@ -7,12 +7,12 @@
     </div>
 
     <div class="content-wrapper">
-      
+
       <!-- Navegação -->
       <nav class="cart-nav">
         <button @click="voltarLoja" class="btn-back">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M19 12H5M12 19l-7-7 7-7"/>
+            <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
           <span>Voltar para a Coleção</span>
         </button>
@@ -34,34 +34,29 @@
       <!-- Loading State -->
       <div v-if="isLoading" class="loading-state">
         <div class="spinner-ring">
-          <div></div><div></div><div></div><div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
         </div>
         <p>Carregando sua curadoria...</p>
       </div>
 
       <!-- Carrinho com Itens -->
       <div v-else-if="cart.length > 0" class="cart-grid">
-        
+
         <section class="items-section">
           <TransitionGroup name="item-list" tag="div" class="items-list">
-            <div 
-              v-for="(item, index) in cart" 
-              :k:key="item.cartId"
-              class="luxury-card"
-              :class="{ 'removing': item._removing }"
-            >
+            <div v-for="(item, index) in cart" :key="item.cartId" class="luxury-card"
+              :class="{ 'removing': item._removing }">
               <!-- Imagem -->
-              <div class="image-box" @click="verProduto(item.productId)">
-                <img 
-                  :src="item.image || '/placeholder-product.jpg'" 
-                  :alt="item.nome"
-                  loading="lazy"
-                  @error="handleImageError"
-                />
+              <div class="image-box" @click="abrirProduto(item)">
+                <img :src="item.imagem || '/placeholder-product.jpg'" :alt="item.product.nome" loading="lazy"
+                  @error="handleImageError" />
                 <div class="image-overlay">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
                   </svg>
                 </div>
               </div>
@@ -70,58 +65,46 @@
               <div class="content-box">
                 <div class="item-header">
                   <div class="product-info">
-                    <span class="product-category" v-if="item.categoria">{{ item.categoria }}</span>
-                    <h3 class="product-title" @click="verProduto(item.productId)">{{ item.nome }}</h3>
-                    <span class="product-sku">REF: {{ formatSKU(item.productId) }}</span>
+                    <span class="product-category" v-if="item.product.categoria">{{ item.product.categoria }}</span>
+                    <h3 class="product-title" @click="abrirProduto(item)">{{ item.product.nome }}</h3>
+                    <span class="product-sku">REF: {{ formatSKU(item.product._id) }}</span>
                   </div>
-                  <button 
-                    class="btn-remove" 
-                    @click="confirmarRemocao(item)" 
-                    title="Remover item"
-                    :disabled="item._updating"
-                  >
+                  <button class="btn-remove" @click="confirmarRemocao(item)" title="Remover item"
+                    :disabled="item._updating">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="3 6 5 6 21 6"/>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                      <polyline points="3 6 5 6 21 6" />
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                     </svg>
                   </button>
                 </div>
 
                 <div class="item-footer">
                   <div class="qty-control">
-                    <button 
-                      @click="diminuir(item)" 
-                      :disabled="item.quantidade <= 1 || item._updating"
-                      class="qty-btn"
-                    >
+                    <button @click="diminuir(item)" :disabled="item.quantidade <= 1 || item._updating" class="qty-btn">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                        <line x1="5" y1="12" x2="19" y2="12"/>
+                        <line x1="5" y1="12" x2="19" y2="12" />
                       </svg>
                     </button>
-                    
+
                     <div class="qty-display">
                       <span class="qty-num">{{ item.quantidade }}</span>
                       <span class="qty-label">un</span>
                     </div>
-                    
-                    <button 
-                      @click="aumentar(item)" 
-                      :disabled="item._updating"
-                      class="qty-btn"
-                    >
+
+                    <button @click="aumentar(item)" :disabled="item._updating" class="qty-btn">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                        <line x1="12" y1="5" x2="12" y2="19"/>
-                        <line x1="5" y1="12" x2="19" y2="12"/>
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
                       </svg>
                     </button>
                   </div>
 
                   <div class="price-block">
                     <transition name="price-flip" mode="out-in">
-                      <div :key="item.quantidade + '-' + item.preco" class="price-wrap">
-                        <span class="price-total">R$ {{ formatPrice(item.preco * item.quantidade) }}</span>
+                      <div :key="item.quantidade + '-' + item.product.preco" class="price-wrap">
+                        <span class="price-total">R$ {{ formatPrice(item.product.preco * item.quantidade) }}</span>
                         <span class="price-unit" v-if="item.quantidade > 1">
-                          R$ {{ formatPrice(item.preco) }} / un
+                          R$ {{ formatPrice(item.product.preco) }} / un
                         </span>
                       </div>
                     </transition>
@@ -145,12 +128,12 @@
                 <span class="calc-label">Subtotal</span>
                 <span class="calc-value">R$ {{ formatPrice(total) }}</span>
               </div>
-              
+
               <div class="calc-row">
                 <span class="calc-label">Frete Expresso</span>
                 <span class="calc-value accent">Grátis</span>
               </div>
-              
+
               <div class="calc-row">
                 <span class="calc-label">Impostos</span>
                 <span class="calc-value">Inclusos</span>
@@ -176,38 +159,30 @@
             <div class="promo-section">
               <div class="promo-input-wrap" :class="{ 'active': promoFocused }">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="20 12 20 22 4 22 4 12"/>
-                  <rect x="2" y="7" width="20" height="5"/>
-                  <line x1="12" y1="22" x2="12" y2="7"/>
-                  <path d="M12 7V3L8 7h8l-4-4v4z"/>
+                  <polyline points="20 12 20 22 4 22 4 12" />
+                  <rect x="2" y="7" width="20" height="5" />
+                  <line x1="12" y1="22" x2="12" y2="7" />
+                  <path d="M12 7V3L8 7h8l-4-4v4z" />
                 </svg>
-                <input 
-                  type="text" 
-                  v-model="cupom" 
-                  placeholder="Código promocional"
-                  @focus="promoFocused = true"
-                  @blur="promoFocused = false"
-                  @keyup.enter="aplicarCupom"
-                />
+                <input type="text" v-model="cupom" placeholder="Código promocional" @focus="promoFocused = true"
+                  @blur="promoFocused = false" @keyup.enter="aplicarCupom" />
                 <button @click="aplicarCupom" :disabled="!cupom">Aplicar</button>
               </div>
             </div>
 
-            <button 
-              class="btn-checkout" 
-              @click="finalizar"
-              :disabled="isProcessing"
-            >
+            <button class="btn-checkout" @click="finalizar" :disabled="isProcessing">
               <span v-if="!isProcessing">
                 Finalizar Compra
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="5" y1="12" x2="19" y2="12"/>
-                  <polyline points="12 5 19 12 12 19"/>
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
                 </svg>
               </span>
               <span v-else class="btn-loader">
                 <div class="loader-dots">
-                  <div></div><div></div><div></div>
+                  <div></div>
+                  <div></div>
+                  <div></div>
                 </div>
               </span>
               <div class="btn-shine"></div>
@@ -216,13 +191,14 @@
             <div class="security-badges">
               <div class="badge">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                 </svg>
                 <span>Pagamento Seguro</span>
               </div>
               <div class="badge">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                  <path
+                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
                 </svg>
                 <span>Envio Garantido</span>
               </div>
@@ -238,9 +214,9 @@
           <div class="orbit-ring"></div>
           <div class="orbit-ring ring-2"></div>
           <svg class="bag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
-            <line x1="3" y1="6" x2="21" y2="6"/>
-            <path d="M16 10a4 4 0 0 1-8 0"/>
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
           </svg>
         </div>
         <h2>Sua Curadoria está Vazia</h2>
@@ -248,8 +224,8 @@
         <button class="btn-discover" @click="voltarLoja">
           Explorar Coleção
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="5" y1="12" x2="19" y2="12"/>
-            <polyline points="12 5 19 12 12 19"/>
+            <line x1="5" y1="12" x2="19" y2="12" />
+            <polyline points="12 5 19 12 12 19" />
           </svg>
         </button>
       </div>
@@ -262,9 +238,9 @@
         <div class="modal-card">
           <div class="modal-icon warning">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/>
-              <line x1="12" y1="17" x2="12.01" y2="17"/>
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
           </div>
           <h3>Remover Item</h3>
@@ -281,22 +257,131 @@
     <Transition name="toast">
       <div v-if="toast.show" class="toast" :class="toast.type">
         <svg v-if="toast.type === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-          <polyline points="22 4 12 14.01 9 11.01"/>
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
         </svg>
         <svg v-else-if="toast.type === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="15" y1="9" x2="9" y2="15"/>
-          <line x1="9" y1="9" x2="15" y2="15"/>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="15" y1="9" x2="9" y2="15" />
+          <line x1="9" y1="9" x2="15" y2="15" />
         </svg>
         <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="16" x2="12" y2="12"/>
-          <line x1="12" y1="8" x2="12.01" y2="8"/>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="16" x2="12" y2="12" />
+          <line x1="12" y1="8" x2="12.01" y2="8" />
         </svg>
         <span>{{ toast.message }}</span>
       </div>
     </Transition>
+
+    <Transition name="modal-fade">
+  <div v-if="mostrarModalProduto" class="modal-overlay" @click="fecharProduto">
+    <div class="modal-content" @click.stop>
+
+      <button class="fechar-modal" @click="fecharProduto">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- GALERIA -->
+      <div class="modal-gallery">
+        <div class="main-image-container" @mousemove="zoomImage" @mouseleave="resetZoom">
+          <button class="nav prev" @click="prevImagem" v-if="produtoSelecionado?.imagens?.length > 1">‹</button>
+          <Transition name="fade-scale" mode="out-in">
+            <img
+              :key="imagemAtual"
+              :src="produtoSelecionado?.imagens?.[imagemAtual] || produtoSelecionado?.image"
+              :alt="produtoSelecionado?.nome"
+            />
+          </Transition>
+          <button class="nav next" @click="nextImagem" v-if="produtoSelecionado?.imagens?.length > 1">›</button>
+        </div>
+
+        <div v-if="produtoSelecionado?.imagens?.length > 1" class="gallery-controls">
+          <div class="dots">
+            <span
+              v-for="(img, index) in produtoSelecionado.imagens"
+              :key="'dot' + index"
+              :class="{ active: imagemAtual === index }"
+            ></span>
+          </div>
+          <div class="thumbnails-track">
+            <div
+              v-for="(img, index) in produtoSelecionado.imagens"
+              :key="index"
+              class="thumb-item"
+              :class="{ active: imagemAtual === index }"
+              @click="imagemAtual = index"
+            >
+              <img :src="img" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DETALHES -->
+      <div class="modal-details">
+        <header class="details-header">
+          <div class="premium-tag">
+            <span class="dot"></span>
+            {{ produtoSelecionado?.categoria || 'KLK STORE' }}
+          </div>
+          <h2>{{ produtoSelecionado?.nome }}</h2>
+          <div class="meta-info">
+            <span class="modal-category">{{ produtoSelecionado?.marca }}</span>
+            <span class="sku">REF: {{ formatSKU(produtoSelecionado?._id) }}</span>
+          </div>
+        </header>
+
+        <div class="description-box">
+          <p>{{ produtoSelecionado?.descricao || 'Peça exclusiva da coleção KLK. Confeccionada com materiais premium e acabamento refinado.' }}</p>
+        </div>
+
+        <div v-if="produtoSelecionado?.tamanhos?.length" class="size-section">
+          <div class="section-header">
+            <span class="label">Tamanho selecionado</span>
+          </div>
+          <div class="size-grid">
+            <button
+              v-for="size in produtoSelecionado.tamanhos"
+              :key="size"
+              class="size-option"
+              :class="{ active: tamanhoModalSelecionado === size }"
+              @click="tamanhoModalSelecionado = size"
+            >
+              {{ size }}
+            </button>
+          </div>
+        </div>
+
+        <div class="purchase-footer">
+          <div class="price-block">
+            <span class="label-muted">Valor do item</span>
+            <div class="price-value">R$ {{ formatPrice(produtoSelecionado?.preco) }}</div>
+            <span class="price-qty" v-if="itemNoCarrinho?.quantidade > 1">
+              {{ itemNoCarrinho.quantidade }}x no carrinho · R$ {{ formatPrice(produtoSelecionado?.preco * itemNoCarrinho.quantidade) }} total
+            </span>
+          </div>
+
+          <div class="action-buttons">
+            <button class="btn-main-buy" @click="fecharProduto">
+              Continuar Comprando
+            </button>
+            <button class="btn-buy-now" @click="irParaCheckout">
+              Finalizar Pedido
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</Transition>
 
   </div>
 </template>
@@ -317,16 +402,31 @@ const desconto = ref(0)
 const showModal = ref(false)
 const itemParaRemover = ref(null)
 
+const mostrarModalProduto = ref(false)
+const produtoSelecionado = ref(null)
+const imagemAtual = ref(0)
+const tamanhoModalSelecionado = ref(null)
+
 const toast = ref({ show: false, message: "", type: "success" })
 
-const api = axios.create({ 
+const api = axios.create({
   baseURL: "http://localhost:3000",
   timeout: 10000
 })
 
+const itemNoCarrinho = computed(() => {
+  if (!produtoSelecionado.value) return null
+  return cart.value.find(i => i.product._id === produtoSelecionado.value._id)
+})
+
 // Computed
 const total = computed(() => {
-  const subtotal = cart.value.reduce((acc, item) => acc + (item.preco * item.quantidade), 0)
+  const subtotal = cart.value.reduce(
+    (acc, item) =>
+      acc + (item.product.preco * item.quantidade),
+    0
+  )
+
   return Math.max(0, subtotal - desconto.value)
 })
 
@@ -356,17 +456,15 @@ const showToast = (message, type = "success") => {
 
 const updateGlobalState = () => {
   localStorage.setItem("cart", JSON.stringify(cart.value))
-  window.dispatchEvent(new CustomEvent("cartUpdated", { 
+  window.dispatchEvent(new CustomEvent("cartUpdated", {
     detail: { count: cart.value.reduce((a, b) => a + b.quantidade, 0) }
   }))
 }
 
 // API Calls
 const carregarCarrinho = async () => {
-  debugger;
   isLoading.value = true
   const uid = getUserId()
-  
   if (!uid) {
     // Carrega do localStorage se não houver usuário logado
     const saved = localStorage.getItem("cart")
@@ -383,11 +481,19 @@ const carregarCarrinho = async () => {
 
   try {
     const { data } = await api.get(`/cart/${uid}`)
-    cart.value = data?.products?.map(p => ({
-  ...p,
-  cartId: p.cartId || Date.now() + Math.random(), // 🔥 GARANTE ID
-  _updating: false
-})) || []
+
+cart.value = (data.products || [])
+  .filter(item => item && item.product) // 🔥 remove itens inválidos
+  .map((item) => ({
+    ...item,
+    product: item.product, // mantém padrão
+    nome: item.product?.nome || "Produto",
+    preco: item.product?.preco || 0,
+    image: item.product?.image || null,
+    productId: item.product?._id,
+    quantidade: item.quantidade || 1,
+    _updating: false
+  }))
     updateGlobalState()
   } catch (error) {
     console.error("Erro ao carregar carrinho:", error)
@@ -407,20 +513,92 @@ const carregarCarrinho = async () => {
 }
 
 const salvarCarrinho = async () => {
+
   const uid = getUserId()
+
   updateGlobalState()
-  
+
   if (!uid) return
 
   try {
-    const { data } = await api.put(`/cart/${uid}`, { products: cart.value })
-    cart.value = data?.products?.map(p => ({ ...p, _updating: false })) || []
+
+    for (const item of cart.value) {
+
+      await api.put(
+        `/cart/${uid}/${item.product._id}`,
+        {
+          quantidade: item.quantidade
+        }
+      )
+
+    }
+
   } catch (error) {
+
     console.error("Erro ao salvar carrinho:", error)
-    showToast("Erro ao sincronizar carrinho", "error")
+
+    showToast(
+      "Erro ao sincronizar carrinho",
+      "error"
+    )
   }
 }
 
+// =========================
+// MODAL PRODUTO (🔥 AQUI)
+// =========================
+const abrirProduto = async (item) => {
+  try {
+    // Tenta buscar dados completos da API
+    const { data } = await api.get(`/api/produtos/${item.productId || item.product._id}`)
+    produtoSelecionado.value = data
+  } catch (err) {
+    // Fallback: usa os dados que já temos no item do carrinho
+    produtoSelecionado.value = {
+      ...item.product,
+      imagens: item.product.imagens || (item.image ? [item.image] : []),
+    }
+  }
+  imagemAtual.value = 0
+  tamanhoModalSelecionado.value = null
+  mostrarModalProduto.value = true
+  document.body.style.overflow = 'hidden'
+}
+
+// Navegação de imagens
+const nextImagem = () => {
+  const imgs = produtoSelecionado.value?.imagens
+  if (!imgs?.length) return
+  imagemAtual.value = (imagemAtual.value + 1) % imgs.length
+}
+
+const prevImagem = () => {
+  const imgs = produtoSelecionado.value?.imagens
+  if (!imgs?.length) return
+  imagemAtual.value = (imagemAtual.value - 1 + imgs.length) % imgs.length
+}
+
+// Zoom na imagem
+const zoomImage = (e) => {
+  const img = e.currentTarget.querySelector('img')
+  if (!img) return
+  const rect = e.currentTarget.getBoundingClientRect()
+  const x = ((e.clientX - rect.left) / rect.width) * 100
+  const y = ((e.clientY - rect.top) / rect.height) * 100
+  img.style.transformOrigin = `${x}% ${y}%`
+  img.style.transform = 'scale(1.4)'
+}
+
+const resetZoom = (e) => {
+  const img = e.currentTarget.querySelector('img')
+  if (img) img.style.transform = 'scale(1)'
+}
+
+// Ir direto pro checkout
+const irParaCheckout = () => {
+  fecharProduto()
+  router.push('/checkout')
+}
 // Actions
 const aumentar = async (item) => {
   item._updating = true
@@ -449,24 +627,32 @@ const cancelarRemocao = () => {
 
 const executarRemocao = async () => {
   if (!itemParaRemover.value) return
-  
+
   const item = itemParaRemover.value
   item._removing = true
   showModal.value = false
-  
+
   await new Promise(r => setTimeout(r, 300))
-  
-  cart.value = cart.value.filter(p => p.cartId !== item.cartId)
-  
+
+  await api.delete(
+    `/cart/${getUserId()}/${item.product._id}`
+  )
+
+  cart.value = cart.value.filter(
+    p => p.product._id !== item.product._id
+  )
+
   await salvarCarrinho()
-  
-  showToast(`${item.nome} removido do carrinho`, "success")
-  itemParaRemover.value = null
+
+  showToast(
+    `${item.product.nome} removido do carrinho`,
+    "success"
+  ), itemParaRemover.value = null
 }
 
 const aplicarCupom = () => {
   if (!cupom.value.trim()) return
-  
+
   // Simulação de validação de cupom
   const codigo = cupom.value.trim().toUpperCase()
   if (codigo === "VERITAS10") {
@@ -486,7 +672,7 @@ const finalizar = async () => {
     showToast("Seu carrinho está vazio", "error")
     return
   }
-  
+
   isProcessing.value = true
   try {
     // Simula processamento
@@ -501,6 +687,7 @@ const finalizar = async () => {
 const voltarLoja = () => router.push("/")
 
 const verProduto = (id) => {
+  //! Substituir por chamada do modal de detalhes
   router.push(`/produto/${id}`)
 }
 
@@ -575,14 +762,21 @@ onUnmounted(() => {
 }
 
 @keyframes floatOrb {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-30px, 30px) scale(1.1); }
+
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(-30px, 30px) scale(1.1);
+  }
 }
 
 .grid-overlay {
   position: absolute;
   inset: 0;
-  background-image: 
+  background-image:
     linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
   background-size: 60px 60px;
@@ -716,13 +910,26 @@ onUnmounted(() => {
   border-color: #d4af37 transparent transparent transparent;
 }
 
-.spinner-ring div:nth-child(1) { animation-delay: -0.45s; }
-.spinner-ring div:nth-child(2) { animation-delay: -0.3s; }
-.spinner-ring div:nth-child(3) { animation-delay: -0.15s; }
+.spinner-ring div:nth-child(1) {
+  animation-delay: -0.45s;
+}
+
+.spinner-ring div:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+.spinner-ring div:nth-child(3) {
+  animation-delay: -0.15s;
+}
 
 @keyframes spinner-ring {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .loading-state p {
@@ -1274,12 +1481,25 @@ onUnmounted(() => {
   animation: loader-bounce 1.4s ease-in-out infinite both;
 }
 
-.loader-dots div:nth-child(1) { animation-delay: -0.32s; }
-.loader-dots div:nth-child(2) { animation-delay: -0.16s; }
+.loader-dots div:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.loader-dots div:nth-child(2) {
+  animation-delay: -0.16s;
+}
 
 @keyframes loader-bounce {
-  0%, 80%, 100% { transform: scale(0); }
-  40% { transform: scale(1); }
+
+  0%,
+  80%,
+  100% {
+    transform: scale(0);
+  }
+
+  40% {
+    transform: scale(1);
+  }
 }
 
 /* Badges de Segurança */
@@ -1340,7 +1560,9 @@ onUnmounted(() => {
 }
 
 @keyframes orbit {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .bag-icon {
@@ -1431,6 +1653,7 @@ onUnmounted(() => {
     opacity: 0;
     transform: scale(0.9) translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
@@ -1556,9 +1779,17 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-.toast.success svg { color: #2ecc71; }
-.toast.error svg { color: #e74c3c; }
-.toast.info svg { color: #d4af37; }
+.toast.success svg {
+  color: #2ecc71;
+}
+
+.toast.error svg {
+  color: #e74c3c;
+}
+
+.toast.info svg {
+  color: #d4af37;
+}
 
 /* ===== ANIMAÇÕES ===== */
 /* Lista de Itens */
@@ -1622,7 +1853,7 @@ onUnmounted(() => {
   .cart-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .summary-card.sticky {
     position: static;
   }
@@ -1632,44 +1863,333 @@ onUnmounted(() => {
   .content-wrapper {
     padding: 0 20px 60px;
   }
-  
+
   .cart-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
   }
-  
+
   .cart-header h1 {
     font-size: 2rem;
   }
-  
+
   .luxury-card {
     flex-direction: column;
     gap: 20px;
   }
-  
+
   .image-box {
     width: 100%;
     height: 280px;
   }
-  
+
   .item-footer {
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
   }
-  
+
   .price-block {
     text-align: left;
     width: 100%;
     padding-top: 12px;
     border-top: 1px solid rgba(255, 255, 255, 0.04);
   }
-  
+
   .security-badges {
     flex-direction: column;
     align-items: center;
     gap: 10px;
   }
+}
+
+/* ===== MODAL PRODUTO (igual ao da coleção) ===== */
+.modal-content {
+  background: linear-gradient(145deg, #111111, #181818, #0d0d0d);
+  width: 1280px;
+  max-width: 96%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  border: 1px solid rgba(194, 155, 107, 0.12);
+  box-shadow: 0 50px 100px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.02);
+  overflow: hidden;
+  max-height: 95vh;
+}
+
+.fechar-modal {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  z-index: 100;
+  opacity: .6;
+  color: white;
+  transition: .3s ease;
+}
+
+.fechar-modal:hover {
+  opacity: 1;
+  transform: scale(1.1) rotate(90deg);
+  color: #c29b6b;
+}
+
+.modal-gallery {
+  background: radial-gradient(circle at top left, rgba(194, 155, 107, .08), transparent 40%), #0f0f0f;
+  padding: 35px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-right: 1px solid rgba(255, 255, 255, .05);
+}
+
+.main-image-container {
+  width: 100%;
+  height: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #191919, #101010);
+}
+
+.main-image-container img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform .5s ease, filter .4s ease;
+  filter: drop-shadow(0 20px 35px rgba(0, 0, 0, .55));
+}
+
+.nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, .45);
+  border: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: white;
+  font-size: 34px;
+  cursor: pointer;
+  z-index: 5;
+  transition: .3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav:hover { background: #c29b6b; color: #000; }
+.nav.prev { left: 10px; }
+.nav.next { right: 10px; }
+
+.gallery-controls { margin-top: 20px; width: 100%; }
+
+.dots {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .2);
+  transition: .3s ease;
+}
+
+.dots span.active { background: #c29b6b; transform: scale(1.3); }
+
+.thumbnails-track {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  overflow-x: auto;
+  padding-bottom: 10px;
+}
+
+.thumb-item {
+  width: 55px;
+  height: 65px;
+  cursor: pointer;
+  opacity: .45;
+  border: 1px solid transparent;
+  transition: .3s ease;
+  flex-shrink: 0;
+}
+
+.thumb-item.active { opacity: 1; border-color: #c29b6b; }
+.thumb-item img { width: 100%; height: 100%; object-fit: cover; }
+
+.modal-details {
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #151515, #0d0d0d);
+  color: white;
+  scrollbar-width: thin;
+  scrollbar-color: #c29b6b #111;
+}
+
+.details-header { margin-bottom: 20px; }
+
+.premium-tag {
+  color: #c29b6b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  text-transform: uppercase;
+}
+
+.premium-tag .dot {
+  width: 4px;
+  height: 4px;
+  background: #c29b6b;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #c29b6b;
+}
+
+.modal-details h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 30px;
+  line-height: 1.2;
+  margin: 0 0 10px;
+  color: #fff;
+}
+
+.meta-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, .45);
+  margin-bottom: 25px;
+}
+
+.description-box {
+  color: rgba(255, 255, 255, .72);
+  line-height: 1.8;
+  font-size: 14px;
+  margin-bottom: 25px;
+}
+
+.size-section { margin-bottom: 20px; }
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.label { color: #fff; font-size: 12px; font-weight: 600; }
+
+.size-grid { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 20px; }
+
+.size-option {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .03);
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: .3s ease;
+}
+
+.size-option:hover { border-color: #c29b6b; transform: translateY(-2px); }
+.size-option.active { background: #c29b6b; color: #000; border-color: #c29b6b; box-shadow: 0 10px 25px rgba(194, 155, 107, .25); }
+
+.purchase-footer {
+  margin-top: auto;
+  border-top: 1px solid rgba(255, 255, 255, .06);
+  padding-top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.label-muted { color: rgba(255, 255, 255, .5); font-size: 11px; display: block; margin-bottom: 4px; }
+
+.price-value { font-size: 34px; font-weight: 700; color: #c29b6b; line-height: 1; }
+
+.price-qty { font-size: 12px; color: rgba(255, 255, 255, .4); display: block; margin-top: 6px; }
+
+.action-buttons { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+.btn-main-buy {
+  width: 100%;
+  min-height: 58px;
+  border: 1px solid rgba(255, 255, 255, .15);
+  background: transparent;
+  color: white;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  cursor: pointer;
+  border-radius: 16px;
+  transition: .35s ease;
+}
+
+.btn-main-buy:hover { background: rgba(255, 255, 255, .08); transform: translateY(-2px); }
+
+.btn-buy-now {
+  width: 100%;
+  min-height: 58px;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #c29b6b, #e3c08e);
+  color: #000;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: .35s ease;
+  box-shadow: 0 15px 35px rgba(194, 155, 107, .25);
+}
+
+.btn-buy-now:hover { transform: translateY(-3px); box-shadow: 0 20px 45px rgba(194, 155, 107, .35); }
+
+/* Animações */
+.fade-scale-enter-active { transition: .4s ease; }
+.fade-scale-enter-from { opacity: 0; transform: scale(.96); }
+
+.modal-fade-enter-active,
+.modal-fade-leave-active { transition: .35s ease; }
+
+.modal-fade-enter-from,
+.modal-fade-leave-to { opacity: 0; }
+
+@media (max-width: 1100px) {
+  .modal-content { grid-template-columns: 1fr; overflow-y: auto; }
+  .modal-gallery { border-right: none; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+}
+
+@media (max-width: 768px) {
+  .modal-content { max-width: 100%; max-height: 96vh; }
+  .modal-details { padding: 24px; }
+  .modal-details h2 { font-size: 24px; }
+  .price-value { font-size: 28px; }
+  .main-image-container { height: 280px; }
 }
 </style>

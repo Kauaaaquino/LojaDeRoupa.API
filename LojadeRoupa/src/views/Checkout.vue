@@ -111,11 +111,12 @@
                   </svg>
                   CEP
                 </label>
-                <input 
-                  v-model="form.cep" 
+                <input
+                  v-model="form.cep"
                   type="text"
                   placeholder="00000-000"
-                  :class="{ 'filled': form.cep }"
+                  @blur="buscarCEP"
+                  @input="formatarCEP"
                 />
               </div>
             </div>
@@ -377,12 +378,16 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue"
-import { useRouter } from "vue-router"
+import { useRouter, useRoute } from "vue-router"
 import QRCode from "qrcode"
 import axios from "axios"
 
 const router = useRouter()
+const route = useRoute()
+
 const cart = ref([])
+const isVip = ref(false)
+
 const qrCodePix = ref("")
 const payloadPix = ref("")
 const mostrarPix = ref(false)
@@ -394,23 +399,38 @@ const showSuccess = ref(false)
 
 const toast = ref({ show: false, message: "", type: "success" })
 
-const placeholderImage = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><rect fill="%23111" width="60" height="60"/><text fill="%23333" font-family="sans-serif" font-size="8" x="50%" y="50%" text-anchor="middle">IMG</text></svg>'
-
+/* ================= DETECTA VIP ================= */
 onMounted(() => {
-  const saved = localStorage.getItem("cart")
-  if (saved) {
-    try {
-      cart.value = JSON.parse(saved)
-    } catch {
-      cart.value = []
+  if (route.query.vip === "true") {
+    isVip.value = true
+
+    cart.value = [
+      {
+        productId: "vip-001",
+        nome: "KLK Couture Club VIP",
+        preco: 79.9,
+        quantidade: 1,
+        image: ""
+      }
+    ]
+  } else {
+    const saved = localStorage.getItem("cart")
+    if (saved) {
+      try {
+        cart.value = JSON.parse(saved)
+      } catch {
+        cart.value = []
+      }
     }
   }
 })
 
+/* ================= TOTAL ================= */
 const total = computed(() =>
   cart.value.reduce((a, b) => a + b.preco * b.quantidade, 0)
 )
 
+/* ================= FORM ================= */
 const form = ref({
   nome: "",
   email: "",
@@ -426,30 +446,24 @@ const formatPrice = (value) => {
   return Number(value).toFixed(2).replace('.', ',')
 }
 
+/* ================= TOAST ================= */
 const showToast = (message, type = "success") => {
   toast.value = { show: true, message, type }
   setTimeout(() => { toast.value.show = false }, 3500)
 }
 
-const copiarCodigo = () => {
-  navigator.clipboard.writeText(payloadPix.value).then(() => {
-    copied.value = true
-    showToast("Código Pix copiado!", "success")
-    setTimeout(() => { copied.value = false }, 2000)
-  }).catch(() => {
-    showToast("Erro ao copiar. Selecione manualmente.", "error")
-  })
+/* ================= AÇÕES ================= */
+const voltar = () => {
+  if (isVip.value) {
+    router.push("/vip")
+  } else {
+    router.push("/carrinho")
+  }
 }
 
-const voltar = () => router.push("/carrinho")
 const irParaHome = () => router.push("/")
 
-const handleImageError = (e) => {
-  e.target.src = placeholderImage
-}
-
-/* ================= PIX REAL (SCRIPT ORIGINAL) ================= */
-
+/* ================= PIX ================= */
 const gerarPix = async () => {
   isGeneratingPix.value = true
   
@@ -467,7 +481,6 @@ const gerarPix = async () => {
     mostrarPix.value = true
     showToast("QR Code Pix gerado!", "success")
   } catch (err) {
-    console.error(err)
     showToast("Erro ao gerar QR Code", "error")
   } finally {
     isGeneratingPix.value = false
@@ -489,10 +502,6 @@ function gerarPayloadPix({ chave, nome, cidade, valor, txid }) {
     return id + size + value
   }
 
-  const nomeLimpo = limparTexto(nome, 25)
-  const cidadeLimpa = limparTexto(cidade, 15)
-  const txidLimpo = limparTexto(txid, 25)
-
   const payloadSemCRC =
     format("00", "01") +
     format("26",
@@ -503,10 +512,10 @@ function gerarPayloadPix({ chave, nome, cidade, valor, txid }) {
     format("53", "986") +
     format("54", valor.toFixed(2)) +
     format("58", "BR") +
-    format("59", nomeLimpo) +
-    format("60", cidadeLimpa) +
+    format("59", limparTexto(nome, 25)) +
+    format("60", limparTexto(cidade, 15)) +
     format("62",
-      format("05", txidLimpo)
+      format("05", limparTexto(txid, 25))
     ) +
     "6304"
 
@@ -519,13 +528,10 @@ function crc16(payload) {
 
   for (let i = 0; i < payload.length; i++) {
     resultado ^= payload.charCodeAt(i) << 8
-
     for (let j = 0; j < 8; j++) {
-      if ((resultado & 0x8000) !== 0) {
-        resultado = (resultado << 1) ^ polinomio
-      } else {
-        resultado <<= 1
-      }
+      resultado = (resultado & 0x8000)
+        ? (resultado << 1) ^ polinomio
+        : resultado << 1
       resultado &= 0xFFFF
     }
   }
@@ -533,40 +539,83 @@ function crc16(payload) {
   return resultado.toString(16).toUpperCase().padStart(4, "0")
 }
 
-/* ================= PAGAMENTO (SCRIPT ORIGINAL) ================= */
+/* ================= CEP ================= */
+const buscarCEP = async () => {
+  const cep = form.value.cep.replace(/\D/g, "")
 
+  if (cep.length !== 8) {
+    showToast("CEP inválido", "error")
+    return
+  }
+
+  try {
+    const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`)
+    const data = await response.json()
+
+    if (data.erro) {
+      showToast("CEP não encontrado", "error")
+      return
+    }
+
+    form.value.endereco = `${data.logradouro}, ${data.bairro}`
+    form.value.cidade = `${data.localidade} - ${data.uf}`
+
+    showToast("CEP encontrado!", "success")
+  } catch {
+    showToast("Erro ao buscar CEP", "error")
+  }
+}
+
+/* ================= PAGAMENTO ================= */
 const pagar = async () => {
   if (!form.value.nome || !form.value.email) {
-    showToast("Preencha todos os campos obrigatórios", "error")
+    showToast("Preencha os campos obrigatórios", "error")
     return
   }
 
   isProcessing.value = true
   
   try {
-    const res = await axios.post("http://localhost:3000/api/compras", {
+    // 🔥 SALVA COMPRA
+    await axios.post("http://localhost:3000/api/compras", {
       cliente: form.value.nome,
       email: form.value.email,
-      endereco: form.value.endereco,
-      cidade: form.value.cidade,
-      cep: form.value.cep,
       itens: cart.value,
       total: total.value,
-      metodo: paymentMethod.value
+      metodo: paymentMethod.value,
+      vip: isVip.value
     })
 
-    console.log("Compra salva:", res.data)
-    
+    // 🔥 NOVO: ATIVA VIP NO BACKEND
+   const token = localStorage.getItem("token")
+    if (isVip.value) {
+      await axios.put(
+  "http://localhost:3000/api/usuarios/vip",
+  {},
+  {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  }
+)
+    }
+
     localStorage.removeItem("cart")
     cart.value = []
     mostrarPix.value = false
     showSuccess.value = true
 
-  } catch (err) {
-    console.error(err)
-    showToast("Erro ao finalizar compra. Tente novamente.", "error")
+  } catch {
+    showToast("Erro ao finalizar compra", "error")
     isProcessing.value = false
   }
+}
+
+const formatarCEP = () => {
+  form.value.cep = form.value.cep
+    .replace(/\D/g, "")
+    .replace(/^(\d{5})(\d)/, "$1-$2")
+    .substring(0, 9)
 }
 </script>
 
