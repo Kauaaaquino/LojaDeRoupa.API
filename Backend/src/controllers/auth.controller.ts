@@ -3,9 +3,11 @@ import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
 import { User } from "../models/User"
 
+
 export const login = async (req: Request, res: Response) => {
 
   const { email, senha } = req.body
+  
 
   if (!email || !senha) {
     return res.status(400).json({ error: "Email e senha são obrigatórios" })
@@ -14,12 +16,13 @@ export const login = async (req: Request, res: Response) => {
   try {
 
     const user = await User.findOne({ email })
-
+    
     if (!user) {
       return res.status(404).json({ error: "Usuário não encontrado" })
     }
 
     const senhaCorreta = await bcrypt.compare(senha, user.senha)
+ 
 
     if (!senhaCorreta) {
       return res.status(401).json({ error: "Senha inválida" })
@@ -46,7 +49,8 @@ export const login = async (req: Request, res: Response) => {
         cpf: user.cpf,
         cep: user.cep,
         numeroCasa: user.numeroCasa,
-        role: user.role
+        role: user.role,
+        isVip: user.isVip
       }
     })
 
